@@ -1,190 +1,219 @@
 import Link from "next/link";
+import HeroActions from "@/components/HeroActions";
+import Icon, { type IconName } from "@/components/ui/Icon";
+import { IconBadge, type Tone } from "@/components/ui/Card";
+
+const FEATURES: { icon: IconName; tone: Tone; title: string; text: string }[] = [
+  {
+    icon: "docSearch",
+    tone: "indigo",
+    title: "ATS Resume Analysis",
+    text: "Upload a PDF and get a 0–100 ATS score, the skills you are missing and prioritised improvement suggestions.",
+  },
+  {
+    icon: "switch",
+    tone: "violet",
+    title: "Job Match Scoring",
+    text: "Paste any job description to see your match score, missing keywords and how to close the gap.",
+  },
+  {
+    icon: "wand",
+    tone: "teal",
+    title: "AI Resume Improver",
+    text: "Rewrite your summary and experience bullets for a target role, with newly relevant skills highlighted.",
+  },
+  {
+    icon: "sparkles",
+    tone: "amber",
+    title: "One-click Optimization",
+    text: "Generate an ATS-friendly tailored resume, edit it side-by-side with the original and download as PDF.",
+  },
+  {
+    icon: "chart",
+    tone: "emerald",
+    title: "Progress Dashboard",
+    text: "Track ATS and match scores over time with charts, history tables, search and CSV export.",
+  },
+  {
+    icon: "shield",
+    tone: "rose",
+    title: "Secure by Design",
+    text: "JWT authentication in httpOnly cookies, automatic session refresh and server-side API proxying.",
+  },
+];
+
+const STEPS = [
+  { title: "Upload your resume", text: "Drag and drop a PDF (up to 5 MB)." },
+  { title: "Get your AI report", text: "ATS score, missing skills and suggestions in seconds." },
+  { title: "Tailor for each job", text: "Match, improve and optimize for the roles you want." },
+];
 
 export default function Home() {
   return (
-    <div className="min-h-[calc(100vh-57px)] mesh-gradient overflow-hidden sm:min-h-[calc(100vh-73px)]">
-      {/* Hero Section */}
-      <div className="mx-auto max-w-6xl px-4 pt-12 pb-12 sm:px-6 sm:pt-20 sm:pb-16">
-        <div className="flex flex-col items-center text-center">
-          {/* Badge */}
-          <div className="animate-fade-in-up mb-5 inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 sm:mb-6 sm:px-4 sm:py-1.5">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-indigo-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-500" />
-            </span>
-            <span className="text-xs font-medium text-indigo-700 sm:text-sm">
-              AI-Powered Resume Analysis
-            </span>
-          </div>
-
-          {/* Heading */}
-          <h1
-            className="animate-fade-in-up delay-100 max-w-3xl text-3xl font-extrabold leading-[1.15] tracking-tight text-slate-900 sm:text-5xl md:text-6xl md:leading-[1.1]"
-            style={{ animationFillMode: "both" }}
-          >
-            Land Your Dream Job with{" "}
-            <span className="gradient-text">AI Resume Analysis</span>
-          </h1>
-
-          {/* Subtitle */}
-          <p
-            className="animate-fade-in-up delay-200 mt-4 max-w-xl px-2 text-base leading-relaxed text-slate-600 sm:mt-6 sm:px-0 sm:text-lg"
-            style={{ animationFillMode: "both" }}
-          >
-            Upload your resume and get an instant ATS score, identify missing
-            skills, and receive actionable suggestions — all powered by
-            advanced AI.
-          </p>
-
-          {/* CTA Buttons */}
-          <div
-            className="animate-fade-in-up delay-300 mt-8 flex w-full flex-col items-center gap-3 px-4 sm:mt-10 sm:w-auto sm:flex-row sm:gap-4 sm:px-0"
-            style={{ animationFillMode: "both" }}
-          >
-            <Link
-              href="/dashboard"
-              className="group relative inline-flex w-full items-center justify-center gap-2 rounded-2xl gradient-bg px-8 py-4 text-base font-semibold text-white shadow-xl shadow-indigo-500/25 transition-all hover:shadow-2xl hover:shadow-indigo-500/30 hover:brightness-110 btn-shine sm:w-auto"
+    <div className="overflow-hidden">
+      {/* Hero */}
+      <section className="relative">
+        <div className="mesh-gradient pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 sm:pt-20 lg:grid-cols-2 lg:pb-24">
+          <div className="text-center lg:text-left">
+            <div className="animate-fade-in-up mb-6 inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-white/80 px-3 py-1 text-xs font-medium text-indigo-700 shadow-sm backdrop-blur sm:text-sm">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-indigo-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-500" />
+              </span>
+              AI-powered resume analysis
+            </div>
+            <h1
+              className="animate-fade-in-up delay-100 text-4xl font-extrabold leading-[1.1] tracking-tight text-slate-900 sm:text-5xl xl:text-6xl"
+              style={{ animationFillMode: "both" }}
             >
-              Analyze My Resume
-              <svg className="h-5 w-5 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-              </svg>
-            </Link>
-            <Link
-              href="/login"
-              className="w-full rounded-2xl border border-slate-200 bg-white/80 px-8 py-4 text-center text-base font-semibold text-slate-700 shadow-sm backdrop-blur-sm transition-all hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 hover:shadow-md sm:w-auto"
+              Land more interviews with an <span className="gradient-text">ATS-ready resume</span>
+            </h1>
+            <p
+              className="animate-fade-in-up delay-200 mx-auto mt-6 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg lg:mx-0"
+              style={{ animationFillMode: "both" }}
             >
-              Sign In
-            </Link>
+              Analyze your resume like an applicant tracking system, compare it with real job descriptions, and let AI tailor it for every
+              application.
+            </p>
+            <div className="animate-fade-in-up delay-300 mt-8 flex justify-center lg:justify-start" style={{ animationFillMode: "both" }}>
+              <HeroActions />
+            </div>
+            <ul
+              className="animate-fade-in delay-400 mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-slate-500 lg:justify-start"
+              style={{ animationFillMode: "both" }}
+            >
+              {["Free to use", "Results in seconds", "PDF & CSV export"].map((t) => (
+                <li key={t} className="flex items-center gap-1.5">
+                  <Icon name="checkCircle" className="h-4 w-4 text-emerald-500" strokeWidth={2} />
+                  {t}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {/* Trust indicators */}
-          <div
-            className="animate-fade-in delay-400 mt-8 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500 sm:mt-12 sm:gap-6 sm:text-sm"
-            style={{ animationFillMode: "both" }}
-          >
-            <div className="flex items-center gap-1.5">
-              <svg className="h-4 w-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-              </svg>
-              Free to use
-            </div>
-            <div className="flex items-center gap-1.5">
-              <svg className="h-4 w-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-              </svg>
-              Instant results
-            </div>
-            <div className="flex items-center gap-1.5">
-              <svg className="h-4 w-4 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-              </svg>
-              AI-Powered
+          {/* Product preview (illustrative sample) */}
+          <div className="animate-scale-in delay-200 relative mx-auto w-full max-w-md lg:max-w-none" style={{ animationFillMode: "both" }} aria-hidden="true">
+            <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-tr from-indigo-200/60 via-violet-200/40 to-cyan-200/50 blur-2xl" />
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xl shadow-indigo-900/10 sm:p-6">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Sample report</p>
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">Excellent</span>
+              </div>
+              <div className="mt-5 flex items-center gap-5">
+                <div className="relative h-24 w-24 shrink-0">
+                  <svg className="h-full w-full -rotate-90" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="44" fill="none" strokeWidth="8" className="stroke-slate-100" />
+                    <circle cx="50" cy="50" r="44" fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-emerald-500" strokeDasharray={276.5} strokeDashoffset={44} />
+                  </svg>
+                  <span className="absolute inset-0 flex items-center justify-center text-2xl font-bold text-emerald-600">84</span>
+                </div>
+                <div className="min-w-0 flex-1 space-y-3">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">ATS score</p>
+                    <p className="text-xs text-slate-500">Well optimised for applicant tracking systems</p>
+                  </div>
+                  <div>
+                    <div className="mb-1 flex justify-between text-xs font-medium text-slate-500">
+                      <span>Job match · Backend Developer</span>
+                      <span>76%</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-slate-100">
+                      <div className="h-full w-[76%] rounded-full bg-amber-500" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="mt-5 border-t border-slate-100 pt-4">
+                <p className="mb-2 text-xs font-semibold text-slate-500">Missing skills</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {["Docker", "CI/CD", "System Design", "AWS"].map((s) => (
+                    <span key={s} className="rounded-md bg-rose-50 px-2 py-1 text-xs font-medium text-rose-700">
+                      + {s}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-indigo-50/70 p-3">
+                <Icon name="bulb" className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
+                <p className="text-xs leading-relaxed text-slate-600">Quantify achievements — e.g. “reduced API latency by 35%”.</p>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Features Section */}
-      <div className="mx-auto max-w-5xl px-4 pb-16 sm:px-6 sm:pb-24">
-        <div className="grid gap-4 sm:gap-6 sm:grid-cols-3">
-          {/* Card 1 */}
-          <div
-            className="animate-fade-in-up delay-300 card-hover group rounded-2xl border border-white/60 bg-white/70 p-6 shadow-lg shadow-indigo-500/5 backdrop-blur-sm sm:p-8"
-            style={{ animationFillMode: "both" }}
-          >
-            <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 shadow-lg shadow-indigo-500/25 transition-transform duration-300 group-hover:scale-110 sm:mb-5 sm:h-14 sm:w-14 sm:rounded-2xl">
-              <svg className="h-6 w-6 text-white sm:h-7 sm:w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
-              </svg>
-            </div>
-            <h3 className="text-base font-bold text-slate-900 sm:text-lg">ATS Score</h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-500">
-              Get a comprehensive score from 0-100 showing how well your resume
-              passes applicant tracking systems.
-            </p>
+      {/* Features */}
+      <section className="border-t border-slate-200/70 bg-white py-16 sm:py-24" id="features">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-sm font-semibold uppercase tracking-wider text-indigo-600">Everything in one place</p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">A complete toolkit for your job search</h2>
+            <p className="mt-4 text-slate-600">From the first upload to a tailored resume for every application.</p>
           </div>
-
-          {/* Card 2 */}
-          <div
-            className="animate-fade-in-up delay-400 card-hover group rounded-2xl border border-white/60 bg-white/70 p-6 shadow-lg shadow-purple-500/5 backdrop-blur-sm sm:p-8"
-            style={{ animationFillMode: "both" }}
-          >
-            <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-purple-600 shadow-lg shadow-purple-500/25 transition-transform duration-300 group-hover:scale-110 sm:mb-5 sm:h-14 sm:w-14 sm:rounded-2xl">
-              <svg className="h-6 w-6 text-white sm:h-7 sm:w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
-              </svg>
-            </div>
-            <h3 className="text-base font-bold text-slate-900 sm:text-lg">Missing Skills</h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-500">
-              Discover the key skills and keywords that are missing from your
-              resume to maximize impact.
-            </p>
-          </div>
-
-          {/* Card 3 */}
-          <div
-            className="animate-fade-in-up delay-500 card-hover group rounded-2xl border border-white/60 bg-white/70 p-6 shadow-lg shadow-cyan-500/5 backdrop-blur-sm sm:p-8"
-            style={{ animationFillMode: "both" }}
-          >
-            <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-cyan-600 shadow-lg shadow-cyan-500/25 transition-transform duration-300 group-hover:scale-110 sm:mb-5 sm:h-14 sm:w-14 sm:rounded-2xl">
-              <svg className="h-6 w-6 text-white sm:h-7 sm:w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18" />
-              </svg>
-            </div>
-            <h3 className="text-base font-bold text-slate-900 sm:text-lg">Smart Suggestions</h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-500">
-              Get actionable, personalized tips to improve your resume and
-              stand out from the competition.
-            </p>
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map((f) => (
+              <div key={f.title} className="card-hover rounded-2xl border border-slate-200 bg-white p-6">
+                <IconBadge icon={f.icon} tone={f.tone} size="lg" />
+                <h3 className="mt-5 text-lg font-semibold text-slate-900">{f.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{f.text}</p>
+              </div>
+            ))}
           </div>
         </div>
+      </section>
 
-        {/* How it works */}
-        <div className="mt-16 text-center sm:mt-20">
-          <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">
-            How It <span className="gradient-text">Works</span>
-          </h2>
-          <p className="mt-2 text-sm text-slate-500 sm:mt-3 sm:text-base">Three simple steps to a better resume</p>
+      {/* How it works */}
+      <section className="bg-slate-50 py-16 sm:py-24">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <div className="text-center">
+            <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">How it works</h2>
+            <p className="mt-3 text-slate-600">Three simple steps to a stronger resume</p>
+          </div>
+          <ol className="mt-12 grid gap-8 sm:grid-cols-3">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="relative text-center">
+                {i < STEPS.length - 1 && <span className="absolute left-[calc(50%+32px)] top-6 hidden h-px w-[calc(100%-64px)] bg-slate-300 sm:block" aria-hidden="true" />}
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600 text-lg font-bold text-white shadow-lg shadow-indigo-600/25">
+                  {i + 1}
+                </span>
+                <h3 className="mt-4 font-semibold text-slate-900">{s.title}</h3>
+                <p className="mt-1 text-sm text-slate-600">{s.text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-          <div className="mt-10 grid gap-8 sm:mt-12 sm:grid-cols-3">
-            {/* Step 1 */}
-            <div className="flex flex-col items-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-100 text-lg font-bold text-indigo-600">
-                1
-              </div>
-              <h4 className="mt-4 font-semibold text-slate-900">Upload PDF</h4>
-              <p className="mt-1 text-sm text-slate-500">
-                Drag and drop your resume or click to upload
-              </p>
-            </div>
-            {/* Connector for mobile */}
-            <div className="flex flex-col items-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-purple-100 text-lg font-bold text-purple-600">
-                2
-              </div>
-              <h4 className="mt-4 font-semibold text-slate-900">AI Analysis</h4>
-              <p className="mt-1 text-sm text-slate-500">
-                Our AI scans and evaluates your resume instantly
-              </p>
-            </div>
-            <div className="flex flex-col items-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-cyan-100 text-lg font-bold text-cyan-600">
-                3
-              </div>
-              <h4 className="mt-4 font-semibold text-slate-900">Get Results</h4>
-              <p className="mt-1 text-sm text-slate-500">
-                Receive your score, missing skills, and suggestions
-              </p>
+      {/* CTA */}
+      <section className="py-16 sm:py-24">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 to-violet-700 px-6 py-12 text-center shadow-xl shadow-indigo-600/20 sm:px-12 sm:py-16">
+            <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
+            <h2 className="relative text-3xl font-bold tracking-tight text-white sm:text-4xl">Ready to improve your resume?</h2>
+            <p className="relative mx-auto mt-3 max-w-xl text-indigo-100">Get your ATS score in under a minute.</p>
+            <div className="relative mt-8 flex justify-center">
+              <HeroActions variant="onDark" />
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Footer */}
-      <footer className="border-t border-slate-200/60 bg-white/50 backdrop-blur-sm">
-        <div className="mx-auto max-w-6xl px-4 py-6 text-center text-xs text-slate-500 sm:px-6 sm:py-8 sm:text-sm">
-          Built with AI to help you land your dream job.
+      <footer className="border-t border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-slate-500 sm:flex-row sm:px-6">
+          <p>© {new Date().getFullYear()} ResumeAI · AI Resume Analyzer</p>
+          <nav className="flex gap-6" aria-label="Footer">
+            <Link href="/#features" className="hover:text-slate-900">
+              Features
+            </Link>
+            <Link href="/dashboard" className="hover:text-slate-900">
+              Dashboard
+            </Link>
+            <Link href="/login" className="hover:text-slate-900">
+              Sign in
+            </Link>
+          </nav>
         </div>
       </footer>
     </div>

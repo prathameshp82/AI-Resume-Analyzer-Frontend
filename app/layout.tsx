@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/Providers";
@@ -15,8 +15,17 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ResumeAI - AI Resume Analyzer",
-  description: "Get your ATS score, missing skills, and improvement suggestions powered by AI",
+  title: {
+    default: "ResumeAI - AI Resume Analyzer",
+    template: "%s · ResumeAI",
+  },
+  description: "Get your ATS score, missing skills, job match analysis and an AI-optimized resume.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#4f46e5",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({
@@ -27,11 +36,17 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} min-h-screen antialiased`}
       >
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[2000] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-indigo-700 focus:shadow-lg"
+        >
+          Skip to content
+        </a>
         <Providers>
           <Navbar />
-          {children}
+          <div id="main-content">{children}</div>
         </Providers>
       </body>
     </html>

@@ -1,187 +1,159 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
+import { apiFetch, errorMessage } from "@/lib/apiClient";
+import type { AnalysisResult, AnalyzeResponse } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import Icon from "@/components/ui/Icon";
+import Spinner from "@/components/ui/Spinner";
+import { Alert } from "@/components/ui/Feedback";
 
-interface AnalysisResult {
-  score: number;
-  missingSkills: string[];
-  suggestions: string[];
-}
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
 interface UploadResumeProps {
   onResult: (result: AnalysisResult, resumeId: number) => void;
 }
 
+type Stage = "idle" | "uploading" | "analyzing" | "done";
+
 export default function UploadResume({ onResult }: UploadResumeProps) {
   const [isDragging, setIsDragging] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [stage, setStage] = useState<Stage>("idle");
   const [error, setError] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
-  const [uploadSuccess, setUploadSuccess] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const busy = stage === "uploading" || stage === "analyzing";
 
   const handleFile = useCallback(
     async (file: File) => {
       setError(null);
-      setUploadSuccess(false);
 
-      if (file.type !== "application/pdf") {
-        setError("Please upload a PDF file.");
+      const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+      if (!isPdf) {
+        setError("Only PDF files are supported. Please export your resume as a PDF.");
         return;
       }
-
-      if (file.size > 5 * 1024 * 1024) {
-        setError("File size must be under 5MB.");
+      if (file.size === 0) {
+        setError("This file is empty. Please choose a different PDF.");
+        return;
+      }
+      if (file.size > MAX_FILE_SIZE) {
+        setError(`File is ${(file.size / 1024 / 1024).toFixed(1)} MB — the maximum size is 5 MB.`);
         return;
       }
 
       setFileName(file.name);
-      setIsLoading(true);
+      setStage("uploading");
 
       try {
-        // Step 1: Upload file
         const formData = new FormData();
         formData.append("file", file);
-
-        const uploadRes = await fetch("/api/backend/upload", {
-          method: "POST",
-          credentials: "include",
+        const upload = await apiFetch<{ resume_id: number }>("/api/backend/upload", {
           body: formData,
+          fallbackError: "Upload failed. Please try again.",
         });
 
-        if (!uploadRes.ok) {
-          const data = await uploadRes.json();
-          throw new Error(data.error || data.detail || "Upload failed");
-        }
-
-        const uploadData = await uploadRes.json();
-
-        // Step 2: Analyze the uploaded resume
-        const analyzeRes = await fetch("/api/backend/analyze", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          credentials: "include",
-          body: JSON.stringify({ resume_id: uploadData.resume_id }),
+        setStage("analyzing");
+        const result = await apiFetch<AnalyzeResponse>("/api/backend/analyze", {
+          body: { resume_id: upload.resume_id },
+          fallbackError: "Analysis failed. Please try again.",
         });
 
-        if (!analyzeRes.ok) {
-          const data = await analyzeRes.json();
-          throw new Error(data.error || data.detail || "Analysis failed");
-        }
-
-        const result = await analyzeRes.json();
-        setUploadSuccess(true);
+        setStage("done");
         onResult(
-          {
-            score: result.score,
-            missingSkills: result.missing_skills,
-            suggestions: result.suggestions,
-          },
-          uploadData.resume_id
+          { score: result.score, missingSkills: result.missing_skills ?? [], suggestions: result.suggestions ?? [] },
+          upload.resume_id
         );
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Something went wrong");
-      } finally {
-        setIsLoading(false);
+        setStage("idle");
+        setError(errorMessage(err));
       }
     },
     [onResult]
   );
 
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      setIsDragging(false);
-      const file = e.dataTransfer.files[0];
-      if (file) handleFile(file);
-    },
-    [handleFile]
-  );
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  }, []);
-
-  const handleDragLeave = useCallback(() => {
-    setIsDragging(false);
-  }, []);
+  const openPicker = () => {
+    if (!busy) fileInputRef.current?.click();
+  };
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
+    <div className="w-full">
       <div
-        onDrop={handleDrop}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onClick={() => fileInputRef.current?.click()}
-        className={`group relative cursor-pointer overflow-hidden rounded-2xl border-2 border-dashed p-8 text-center transition-all duration-300 sm:rounded-3xl sm:p-14 ${
-          isDragging
-            ? "border-indigo-400 bg-indigo-50/80 shadow-xl shadow-indigo-500/10"
-            : uploadSuccess
-              ? "border-emerald-300 bg-emerald-50/50 hover:border-emerald-400"
-              : "border-slate-200 bg-white/60 shadow-lg shadow-indigo-500/5 backdrop-blur-sm hover:border-indigo-300 hover:bg-indigo-50/30 hover:shadow-xl hover:shadow-indigo-500/10"
-        }`}
+        role="button"
+        tabIndex={busy ? -1 : 0}
+        aria-disabled={busy}
+        aria-label="Upload resume PDF. Drop a file here or press Enter to browse."
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+          const file = e.dataTransfer.files[0];
+          if (file && !busy) void handleFile(file);
+        }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (!busy) setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onClick={openPicker}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openPicker();
+          }
+        }}
+        className={cn(
+          "group relative overflow-hidden rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-all duration-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/20 sm:py-14",
+          busy ? "cursor-progress border-indigo-200 bg-indigo-50/40" : "cursor-pointer",
+          !busy && isDragging && "scale-[1.01] border-indigo-500 bg-indigo-50",
+          !busy && !isDragging && stage === "done" && "border-emerald-300 bg-emerald-50/40 hover:border-emerald-400",
+          !busy && !isDragging && stage !== "done" && "border-slate-300 bg-slate-50/50 hover:border-indigo-400 hover:bg-indigo-50/40"
+        )}
       >
-        {/* Background decoration */}
-        <div className="pointer-events-none absolute inset-0 opacity-[0.03]">
-          <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-indigo-500" />
-          <div className="absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-purple-500" />
-        </div>
-
-        {isLoading ? (
-          <div className="relative flex flex-col items-center gap-4">
-            <div className="relative">
-              <div className="h-14 w-14 rounded-full border-3 border-indigo-100 sm:h-16 sm:w-16" />
-              <div className="absolute inset-0 h-14 w-14 animate-spin rounded-full border-3 border-transparent border-t-indigo-500 sm:h-16 sm:w-16" style={{ animationDuration: "1s" }} />
-              <div className="absolute inset-0 flex items-center justify-center">
-                <svg className="h-5 w-5 text-indigo-500 sm:h-6 sm:w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" />
-                </svg>
-              </div>
+        {busy ? (
+          <div className="flex flex-col items-center gap-5">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-indigo-600 shadow-sm ring-1 ring-indigo-100">
+              <Spinner className="h-7 w-7" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-indigo-700">Analyzing your resume...</p>
-              <p className="mt-1 max-w-[200px] truncate text-xs text-indigo-500/70">{fileName}</p>
+              <p className="text-sm font-semibold text-slate-900">
+                {stage === "uploading" ? "Uploading your resume…" : "AI is analyzing your resume…"}
+              </p>
+              <p className="mx-auto mt-1 max-w-[260px] truncate text-xs text-slate-500">{fileName}</p>
             </div>
-            <div className="h-1.5 w-40 overflow-hidden rounded-full bg-indigo-100 sm:w-48">
-              <div className="h-full w-full animate-shimmer rounded-full bg-gradient-to-r from-indigo-200 via-indigo-500 to-indigo-200" style={{ backgroundSize: "200% 100%" }} />
-            </div>
+            {/* Step indicator */}
+            <ol className="flex items-center gap-2 text-xs font-medium">
+              <li className={cn("flex items-center gap-1.5", stage === "uploading" ? "text-indigo-700" : "text-emerald-600")}>
+                {stage === "uploading" ? <Spinner className="h-3.5 w-3.5" /> : <Icon name="checkCircle" className="h-4 w-4" strokeWidth={2} />}
+                Upload
+              </li>
+              <li className="h-px w-8 bg-slate-300" aria-hidden="true" />
+              <li className={cn("flex items-center gap-1.5", stage === "analyzing" ? "text-indigo-700" : "text-slate-400")}>
+                {stage === "analyzing" ? <Spinner className="h-3.5 w-3.5" /> : <span className="h-2 w-2 rounded-full bg-current" />}
+                Analyze
+              </li>
+            </ol>
+            <p className="text-xs text-slate-400">This usually takes 10–30 seconds.</p>
           </div>
         ) : (
-          <div className="relative">
+          <div>
             <div
-              className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl transition-all duration-300 sm:mb-5 sm:h-20 sm:w-20 sm:rounded-3xl ${
-                uploadSuccess
-                  ? "bg-emerald-100"
-                  : "bg-gradient-to-br from-indigo-50 to-purple-50 group-hover:from-indigo-100 group-hover:to-purple-100 group-hover:scale-110"
-              }`}
-            >
-              {uploadSuccess ? (
-                <svg className="h-8 w-8 text-emerald-500 sm:h-10 sm:w-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              ) : (
-                <svg className="h-8 w-8 text-indigo-400 transition-transform duration-300 group-hover:-translate-y-1 sm:h-10 sm:w-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-                </svg>
+              className={cn(
+                "mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl shadow-sm ring-1 transition-transform duration-300",
+                stage === "done" ? "bg-white text-emerald-600 ring-emerald-100" : "bg-white text-indigo-600 ring-slate-200 group-hover:-translate-y-1"
               )}
+            >
+              <Icon name={stage === "done" ? "checkCircle" : "upload"} className="h-7 w-7" />
             </div>
-            <p className="text-sm font-semibold text-slate-700 sm:text-base">
-              {uploadSuccess ? "Upload another resume" : "Drop your resume here or click to browse"}
+            <p className="text-sm font-semibold text-slate-900 sm:text-base">
+              {stage === "done" ? "Analysis complete — upload another resume" : "Drag & drop your resume here"}
             </p>
-            <p className="mt-1.5 text-xs text-slate-400 sm:mt-2 sm:text-sm">
-              PDF only, max 5MB
+            <p className="mt-1 text-sm text-slate-500">
+              or <span className="font-semibold text-indigo-600 underline-offset-2 group-hover:underline">browse files</span>
             </p>
-            {!uploadSuccess && (
-              <div className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-600 transition-colors group-hover:bg-indigo-100 sm:mt-5 sm:rounded-xl sm:px-4 sm:py-2">
-                <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                </svg>
-                Choose File
-              </div>
-            )}
+            <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-500 ring-1 ring-slate-200">
+              <Icon name="document" className="h-3.5 w-3.5" />
+              PDF only · up to 5 MB
+            </p>
           </div>
         )}
       </div>
@@ -189,21 +161,19 @@ export default function UploadResume({ onResult }: UploadResumeProps) {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".pdf"
+        accept="application/pdf,.pdf"
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];
-          if (file) handleFile(file);
+          if (file) void handleFile(file);
+          e.target.value = ""; // allow selecting the same file again
         }}
       />
 
       {error && (
-        <div className="animate-fade-in mt-4 flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-          <svg className="h-4 w-4 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-          </svg>
+        <Alert tone="error" className="mt-4">
           {error}
-        </div>
+        </Alert>
       )}
     </div>
   );
