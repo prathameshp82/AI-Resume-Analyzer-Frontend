@@ -20,7 +20,11 @@ export async function loginUser(username: string, password: string): Promise<voi
   });
 
   if (!res.ok) {
-    throw new Error("Invalid username or password.");
+    const data = await safeJson(res);
+    const message =
+      (data && typeof data === "object" && "error" in data && typeof data.error === "string" && data.error) ||
+      "Invalid username or password.";
+    throw new Error(message);
   }
 }
 

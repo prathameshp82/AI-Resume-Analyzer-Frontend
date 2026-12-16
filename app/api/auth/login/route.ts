@@ -24,6 +24,13 @@ export async function POST(req: NextRequest) {
     });
 
     if (!upstreamResponse.ok) {
+      if (upstreamResponse.status >= 500) {
+        console.error("Login upstream error:", upstreamResponse.status);
+        return NextResponse.json(
+          { error: "The authentication service is temporarily unavailable. Please try again shortly." },
+          { status: 502 }
+        );
+      }
       return NextResponse.json({ error: "Invalid username or password." }, { status: 401 });
     }
 

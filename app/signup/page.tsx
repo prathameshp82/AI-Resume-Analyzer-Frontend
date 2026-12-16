@@ -1,143 +1,145 @@
 "use client";
 
-import { useState, FormEvent, useEffect } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { registerUser, isAuthenticated } from "@/utils/auth";
+import AuthShell from "@/components/AuthShell";
+import { TextInput } from "@/components/ui/Field";
+import { Alert } from "@/components/ui/Feedback";
+import Button from "@/components/ui/Button";
+import { cn } from "@/lib/cn";
+
+type Field = "username" | "email" | "password" | "confirm";
+
+// Mirrors Django's default username validator: letters, digits and @/./+/-/_ only, max 150.
+const USERNAME_RE = /^[\w.@+-]+$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function passwordStrength(pw: string) {
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (pw.length >= 12) score++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score++;
+  if (/\d/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  const level = Math.min(4, score);
+  return { level, label: ["Too weak", "Weak", "Fair", "Good", "Strong"][level] };
+}
+
+function validate(values: Record<Field, string>): Partial<Record<Field, string>> {
+  const e: Partial<Record<Field, string>> = {};
+  const u = values.username.trim();
+  if (!u) e.username = "Username is required.";
+  else if (u.length < 3) e.username = "Username must be at least 3 characters.";
+  else if (u.length > 150) e.username = "Username must be 150 characters or fewer.";
+  else if (!USERNAME_RE.test(u)) e.username = "Use only letters, numbers and @ . + - _ (no spaces).";
+
+  if (!values.email.trim()) e.email = "Email is required.";
+  else if (!EMAIL_RE.test(values.email.trim())) e.email = "Enter a valid email address.";
+
+  if (!values.password) e.password = "Password is required.";
+  else if (values.password.length < 8) e.password = "Password must be at least 8 characters.";
+  else if (/^\d+$/.test(values.password)) e.password = "Password cannot be entirely numeric.";
+
+  if (!values.confirm) e.confirm = "Please confirm your password.";
+  else if (values.confirm !== values.password) e.confirm = "Passwords do not match.";
+  return e;
+}
 
 export default function SignupPage() {
   const router = useRouter();
-  const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [values, setValues] = useState<Record<Field, string>>({ username: "", email: "", password: "", confirm: "" });
+  const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
+  const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    void (async () => {
-      const authed = await isAuthenticated();
-      if (authed) {
-        router.replace("/dashboard");
-      }
-    })();
+    void isAuthenticated().then((authed) => {
+      if (authed) router.replace("/dashboard");
+    });
   }, [router]);
+
+  const errors = useMemo(() => validate(values), [values]);
+  const show = (f: Field) => ((submitted || touched[f]) && errors[f]) || null;
+  const strength = passwordStrength(values.password);
+
+  const bind = (f: Field) => ({
+    value: values[f],
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setValues((v) => ({ ...v, [f]: e.target.value })),
+    onBlur: () => setTouched((t) => ({ ...t, [f]: true })),
+    error: show(f),
+  });
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setSubmitted(true);
     setError("");
-    setLoading(true);
+    if (Object.keys(errors).length) return;
 
+    setLoading(true);
     try {
-      await registerUser(username, email, password);
-      router.push("/login");
+      const username = values.username.trim();
+      await registerUser(username, values.email.trim(), values.password);
+      router.push(`/login?registered=1&username=${encodeURIComponent(username)}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed");
-    } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-57px)] items-center justify-center mesh-gradient px-4 py-8 sm:min-h-[calc(100vh-73px)] sm:py-0">
-      <div className="animate-scale-in w-full max-w-md">
-        <div className="rounded-2xl border border-white/60 bg-white/80 p-6 shadow-2xl shadow-indigo-500/10 backdrop-blur-xl sm:rounded-3xl sm:p-10">
-          {/* Header */}
-          <div className="mb-6 text-center sm:mb-8">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 shadow-lg shadow-purple-500/25 sm:mb-4 sm:h-14 sm:w-14 sm:rounded-2xl">
-              <svg className="h-6 w-6 text-white sm:h-7 sm:w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z" />
-              </svg>
-            </div>
-            <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">Create Account</h1>
-            <p className="mt-1.5 text-sm text-slate-500">
-              Sign up to start analyzing your resume
-            </p>
-          </div>
-
-          {error && (
-            <div className="animate-fade-in mb-5 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600 sm:mb-6">
-              <svg className="h-4 w-4 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-              </svg>
-              {error}
+    <AuthShell
+      icon="userPlus"
+      title="Create your account"
+      subtitle="Start analyzing and optimizing your resume for free."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link href="/login" className="font-semibold text-indigo-600 hover:text-indigo-700">
+            Sign in
+          </Link>
+        </>
+      }
+    >
+      {error && <Alert tone="error" className="mb-4">{error}</Alert>}
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <TextInput label="Username" icon="user" required autoComplete="username" autoFocus placeholder="e.g. priya_sharma" hint="Letters, numbers and @ . + - _ only" maxLength={150} {...bind("username")} />
+        <TextInput label="Email" type="email" required autoComplete="email" placeholder="you@example.com" {...bind("email")} />
+        <div>
+          <TextInput label="Password" type="password" required autoComplete="new-password" placeholder="At least 8 characters" {...bind("password")} />
+          {values.password && (
+            <div className="mt-2" aria-live="polite">
+              <div className="flex gap-1" aria-hidden="true">
+                {[1, 2, 3, 4].map((i) => (
+                  <span
+                    key={i}
+                    className={cn(
+                      "h-1.5 flex-1 rounded-full transition-colors",
+                      i <= strength.level
+                        ? strength.level <= 1
+                          ? "bg-rose-500"
+                          : strength.level === 2
+                            ? "bg-amber-500"
+                            : "bg-emerald-500"
+                        : "bg-slate-200"
+                    )}
+                  />
+                ))}
+              </div>
+              <p className="mt-1 text-xs text-slate-500">
+                Password strength: <span className="font-semibold text-slate-700">{strength.label}</span>
+                {strength.level < 3 && " · mix upper & lower case, numbers and symbols"}
+              </p>
             </div>
           )}
-
-          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
-            <div>
-              <label htmlFor="username" className="mb-1.5 block text-sm font-semibold text-slate-700">
-                Username
-              </label>
-              <input
-                id="username"
-                type="text"
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 transition-all focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                placeholder="Choose a username"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-slate-700">
-                Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 transition-all focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                placeholder="Enter your email"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-slate-700">
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 transition-all focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                placeholder="Create a password"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-xl bg-gradient-to-r from-purple-500 to-indigo-600 px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-purple-500/25 transition-all hover:shadow-xl hover:shadow-purple-500/30 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 btn-shine"
-            >
-              {loading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                  </svg>
-                  Creating account...
-                </span>
-              ) : (
-                "Create Account"
-              )}
-            </button>
-          </form>
-
-          <div className="mt-6 text-center sm:mt-8">
-            <p className="text-sm text-slate-500">
-              Already have an account?{" "}
-              <Link href="/login" className="font-semibold text-indigo-600 transition-colors hover:text-indigo-700">
-                Sign In
-              </Link>
-            </p>
-          </div>
         </div>
-      </div>
-    </div>
+        <TextInput label="Confirm password" type="password" required autoComplete="new-password" placeholder="Re-enter your password" {...bind("confirm")} />
+        <Button type="submit" fullWidth size="lg" loading={loading} className="mt-2">
+          {loading ? "Creating account…" : "Create account"}
+        </Button>
+      </form>
+    </AuthShell>
   );
 }
